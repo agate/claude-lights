@@ -44,3 +44,15 @@ PLIST
 
 codesign --force -s - "$APP"
 echo "Built $APP"
+
+# Warn when /Applications holds a different build, so a rebuild never
+# silently coexists with an old installed copy again. Compares the binaries,
+# not just the version string, so a same-version rebuild is caught too.
+INSTALLED=/Applications/ClaudeLights.app
+if [ -d "$INSTALLED" ] &&
+   ! cmp -s "$APP/Contents/MacOS/ClaudeLights" "$INSTALLED/Contents/MacOS/ClaudeLights"; then
+    built=$(defaults read "$PWD/$APP/Contents/Info.plist" CFBundleShortVersionString)
+    installed=$(defaults read "$INSTALLED/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo "unknown")
+    echo "warning: $INSTALLED (v$installed) is not the build you just made (v$built)" >&2
+    echo "  install it: pkill -x ClaudeLights; rm -rf $INSTALLED; ditto $APP $INSTALLED; open $INSTALLED" >&2
+fi
